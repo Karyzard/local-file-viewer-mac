@@ -39,14 +39,14 @@ Two files live in `~/.local-file-viewer/`:
 
 ```json
 [
-  { "name": "AI Hub",         "path": "/path/to/ai-hub", "port": 8765 },
-  { "name": "Tipmaster2",     "path": "/path/to/tm",     "port": 8766 }
+  { "name": "AI Hub",         "path": "/path/to/ai-hub", "port": 18765 },
+  { "name": "Tipmaster2",     "path": "/path/to/tm",     "port": 18766 }
 ]
 ```
 
 Each entry needs `name`, `path`, and a unique `port`. Edit via *Edit bookmarks…* in the menu, or open the file directly.
 
-On first launch, if `~/.local-file-viewer/bookmarks.json` is missing, the launcher migrates from the viewer repo (`<viewer>/bookmarks.json`) and auto-assigns ports starting at 8765.
+On first launch, if `~/.local-file-viewer/bookmarks.json` is missing, the launcher migrates from the viewer repo (`<viewer>/bookmarks.json`) and auto-assigns ports starting at 18765. Existing user-local bookmarks are never rewritten — edit the file by hand if you want to move ports.
 
 ### `config.json`
 
@@ -63,11 +63,11 @@ Auto-created on first launch with defaults. Edit if `server.py` lives elsewhere.
 
 ```
 [lfv N/M]
-  ├─ AI Hub          :8765  ●     ← click: open in browser (or start + open)
+  ├─ AI Hub          :18765 ●     ← click: open in browser (or start + open)
   │   ├─ Open in browser
   │   ├─ Stop
   │   └─ Reveal folder in Finder
-  ├─ Tipmaster2      :8766  ○
+  ├─ Tipmaster2      :18766 ○
   ├─ ──────
   ├─ Stop all
   ├─ ──────
@@ -78,13 +78,30 @@ Auto-created on first launch with defaults. Edit if `server.py` lives elsewhere.
 
 Status glyphs: `●` running, `○` stopped, `⚠` crashed / port duplicate / folder missing. Hover ⚠ for details.
 
-## Pre-flight: stop manually-started servers
+## Reset stuck ports — `lfv-reset`
 
-The launcher does not adopt external `server.py` processes. If you have one running on a port the launcher will use, kill it first:
+If a bookmark shows ⚠ "Address already in use" because something else (or a previous run) is squatting on its port, run:
 
 ```bash
-pkill -f "local-file-viewer/server.py"
+lfv-reset            # interactive: prompts before killing foreign processes
+lfv-reset --yes      # skip prompts (kill everything on listed ports)
+lfv-reset --dry-run  # print what would be killed; kill nothing
 ```
+
+The script reads `~/.local-file-viewer/bookmarks.json`, then for each listed port:
+
+- Kills any `local-file-viewer/server.py` process silently (those are ours).
+- Prompts `Kill? [y/N]` before touching anything else (foreign process).
+
+### Install the alias
+
+Add this line to `~/.zshrc` (alongside the existing `lfv` / `lfv-stop` aliases):
+
+```bash
+alias lfv-reset='/Users/karelsimek/Documents/_app-projects/local-file-viewer-mac/bin/lfv-reset'
+```
+
+Then `exec zsh` (or open a new terminal) to pick it up.
 
 ## Files
 
@@ -95,6 +112,7 @@ pkill -f "local-file-viewer/server.py"
 | `server_handle.py` | `ServerHandle`: spawn, port-ready check, stop |
 | `setup.py` | py2app build config |
 | `build.sh` | One-shot build script |
+| `bin/lfv-reset` | Standalone CLI to free ports listed in `bookmarks.json` |
 | `requirements.txt` | `rumps`, `py2app` |
 | `assets/icon.icns` | Optional custom icon (drop in to override default) |
 | `docs/superpowers/specs/2026-04-29-menu-bar-launcher-design.md` | Design spec |
