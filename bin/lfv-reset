@@ -101,18 +101,111 @@ def describe_pid(pid: int) -> str:
     return cmd if cmd else "<unknown>"
 
 
+def kill_pid(pid: int) -> bool:
+    """Send SIGTERM, wait up to SIGTERM_GRACE_SECONDS, then SIGKILL if needed.
+
+    Returns True if the process is gone afterwards, False if we couldn't kill it.
+    """
+    try:
+        import os
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        print(f"warning: permission denied killing PID {pid}", file=sys.stderr)
+        return False
+
+    deadline = time.monotonic() + SIGTERM_GRACE_SECONDS
+    while time.monotonic() < deadline:
+        try:
+            import os
+            os.kill(pid, 0)  # signal 0 = existence check
+        except ProcessLookupError:
+            return True
+        time.sleep(0.1)
+
+    try:
+        import os
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        print(f"warning: permission denied SIGKILL on PID {pid}", file=sys.stderr)
+        return False
+
+    time.sleep(0.1)
+    try:
+        import os
+        os.kill(pid, 0)
+        print(f"warning: PID {pid} still alive after SIGKILL", file=sys.stderr)
+        return False
+    except ProcessLookupError:
+        return True
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="lfv-reset",
+        description="Free the ports used by the local-file-viewer launcher.",
+    )
+    parser.add_argument(
+        "-y", "--yes",
+        action="store_true",
+        help="Kill foreign processes without prompting.",
+    )
+    parser.add_argument(
+        "-n", "--dry-run",
+        action="store_true",
+        help="Print what would be killed; kill nothing.",
+    )
+    args = parser.parse_args()
+
     ports = load_ports()
     if not ports:
         print("No bookmarks configured.")
         return 0
+
+    killed: list[tuple[int, int]] = []  # (port, pid)
+
     for port in ports:
         pids = find_pids_on_port(port)
         if not pids:
-            print(f"port {port}: free")
             continue
         for pid in pids:
-            print(f"port {port}: PID {pid} -> {describe_pid(pid)}")
+            cmd = describe_pid(pid)
+            is_ours = OUR_SERVER_MARKER in cmd
+
+            if is_ours:
+                print(f"port {port}: killing our server.py (PID {pid})")
+                should_kill = True
+            else:
+                print(f"port {port} held by PID {pid}: {cmd}")
+                if args.yes:
+                    should_kill = True
+                else:
+                    answer = input("Kill? [y/N] ").strip().lower()
+                    should_kill = answer == "y"
+
+            if not should_kill:
+                continue
+            if args.dry_run:
+                print(f"  (dry-run) would kill PID {pid}")
+                killed.append((port, pid))
+                continue
+            if kill_pid(pid):
+                killed.append((port, pid))
+
+    if not killed:
+        print("Nothing to kill.")
+        return 0
+
+    unique_ports = sorted({p for p, _ in killed})
+    verb = "Would kill" if args.dry_run else "Killed"
+    print(
+        f"{verb} {len(killed)} process{'es' if len(killed) != 1 else ''} "
+        f"on port{'s' if len(unique_ports) != 1 else ''} "
+        f"{', '.join(str(p) for p in unique_ports)}."
+    )
     return 0
 
 
