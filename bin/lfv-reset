@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""lfv-reset — free the ports used by the local-file-viewer launcher.
+
+Reads ~/.local-file-viewer/bookmarks.json, finds processes holding each
+listed port, and kills them. Processes whose command line contains
+'local-file-viewer/server.py' are killed without prompting; any other
+("foreign") process triggers a y/N confirmation.
+
+Standalone: does not import from the launcher package. Works even when
+the launcher install is broken.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+BOOKMARKS_PATH = Path.home() / ".local-file-viewer" / "bookmarks.json"
+OUR_SERVER_MARKER = "local-file-viewer/server.py"
+SIGTERM_GRACE_SECONDS = 2.0
+
+
+def main() -> int:
+    raise NotImplementedError("filled in by later tasks")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
