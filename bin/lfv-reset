@@ -26,8 +26,43 @@ OUR_SERVER_MARKER = "local-file-viewer/server.py"
 SIGTERM_GRACE_SECONDS = 2.0
 
 
+def load_ports() -> list[int]:
+    """Read bookmarks.json and return the unique ports, sorted ascending.
+
+    Exits with code 1 on missing/invalid file. Returns [] for an empty list
+    so the caller can print 'No bookmarks configured.' and exit 0.
+    """
+    if not BOOKMARKS_PATH.exists():
+        print(f"error: {BOOKMARKS_PATH} does not exist", file=sys.stderr)
+        sys.exit(1)
+    try:
+        raw = json.loads(BOOKMARKS_PATH.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as e:
+        print(f"error: cannot read {BOOKMARKS_PATH}: {e}", file=sys.stderr)
+        sys.exit(1)
+    if not isinstance(raw, list):
+        print(f"error: {BOOKMARKS_PATH} top-level must be a list", file=sys.stderr)
+        sys.exit(1)
+
+    ports: set[int] = set()
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        port = entry.get("port")
+        try:
+            ports.add(int(port))
+        except (TypeError, ValueError):
+            continue
+    return sorted(ports)
+
+
 def main() -> int:
-    raise NotImplementedError("filled in by later tasks")
+    ports = load_ports()
+    if not ports:
+        print("No bookmarks configured.")
+        return 0
+    print(f"ports: {ports}")
+    return 0
 
 
 if __name__ == "__main__":
