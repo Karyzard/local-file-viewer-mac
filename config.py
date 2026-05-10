@@ -5,7 +5,7 @@ Two files in ~/.local-file-viewer/:
   - config.json:    {viewer_path, python_path}
 
 Migrates bookmarks.json from the viewer repo on first run if user-local copy is missing.
-Auto-assigns ports starting at 8765 when migrating entries that don't carry one.
+Auto-assigns ports starting at 18765 when migrating entries that don't carry one.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ CONFIG_PATH = CONFIG_DIR / "config.json"
 
 DEFAULT_VIEWER_PATH = "/Users/karelsimek/Documents/_app-projects/local-file-viewer/server.py"
 DEFAULT_PYTHON_PATH = "python3"
-DEFAULT_BASE_PORT = 8765
+DEFAULT_BASE_PORT = 18765
 
 LEGACY_BOOKMARKS_PATH = Path(DEFAULT_VIEWER_PATH).parent / "bookmarks.json"
 
