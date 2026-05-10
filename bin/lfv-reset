@@ -166,11 +166,13 @@ def main() -> int:
         return 0
 
     killed: list[tuple[int, int]] = []  # (port, pid)
+    any_found = False
 
     for port in ports:
         pids = find_pids_on_port(port)
         if not pids:
             continue
+        any_found = True
         for pid in pids:
             cmd = describe_pid(pid)
             is_ours = OUR_SERVER_MARKER in cmd
@@ -196,7 +198,7 @@ def main() -> int:
                 killed.append((port, pid))
 
     if not killed:
-        print("Nothing to kill.")
+        print("Nothing to kill." if not any_found else "No processes killed.")
         return 0
 
     unique_ports = sorted({p for p, _ in killed})
