@@ -56,12 +56,63 @@ def load_ports() -> list[int]:
     return sorted(ports)
 
 
+def find_pids_on_port(port: int) -> list[int]:
+    """Return PIDs listening on the given port. Empty list if none.
+
+    Exits with code 1 if `lsof` is not on PATH (we can't continue).
+    """
+    if shutil.which("lsof") is None:
+        print("error: lsof not found on PATH", file=sys.stderr)
+        sys.exit(1)
+    try:
+        result = subprocess.run(
+            ["lsof", "-ti", f":{port}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as e:
+        print(f"error: lsof failed on port {port}: {e}", file=sys.stderr)
+        return []
+    pids: list[int] = []
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            pids.append(int(line))
+        except ValueError:
+            continue
+    return pids
+
+
+def describe_pid(pid: int) -> str:
+    """Return the full command string for a PID, or '<unknown>' if ps fails."""
+    try:
+        result = subprocess.run(
+            ["ps", "-p", str(pid), "-o", "command="],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return "<unknown>"
+    cmd = result.stdout.strip()
+    return cmd if cmd else "<unknown>"
+
+
 def main() -> int:
     ports = load_ports()
     if not ports:
         print("No bookmarks configured.")
         return 0
-    print(f"ports: {ports}")
+    for port in ports:
+        pids = find_pids_on_port(port)
+        if not pids:
+            print(f"port {port}: free")
+            continue
+        for pid in pids:
+            print(f"port {port}: PID {pid} -> {describe_pid(pid)}")
     return 0
 
 
