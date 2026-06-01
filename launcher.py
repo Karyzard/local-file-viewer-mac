@@ -6,6 +6,7 @@ Or build the .app bundle via `setup.py py2app`.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import webbrowser
 from pathlib import Path
@@ -35,7 +36,12 @@ def _set_tooltip(menu_item: rumps.MenuItem, text: Optional[str]) -> None:
 
 class LauncherApp(rumps.App):
     def __init__(self):
-        super().__init__("lfv", quit_button=None)
+        # Menu-bar icon (template-rendered so macOS tints it for dark/light mode).
+        # rumps resolves the path against the bundle Resources at runtime; @2x
+        # retina variant is picked up automatically when filename matches.
+        icon_path = os.path.join(os.path.dirname(__file__), "assets", "menubar-icon.png")
+        super().__init__("lfv", icon=icon_path if os.path.isfile(icon_path) else None,
+                         template=True, quit_button=None)
         self.bookmarks: list[Bookmark] = []
         self.cfg: LauncherConfig = LauncherConfig()
         self.servers: dict[str, ServerHandle] = {}
@@ -157,7 +163,8 @@ class LauncherApp(rumps.App):
     def _refresh_title(self) -> None:
         running = sum(1 for h in self.servers.values() if h.is_running())
         total = len(self.bookmarks)
-        self.title = f"lfv {running}/{total}"
+        # Icon carries the brand; title is just the running/total counter.
+        self.title = f" {running}/{total}"
 
     # ------------------------------------------------------------- callbacks
 

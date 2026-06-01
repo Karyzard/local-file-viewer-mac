@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Source for menubar-icon.png. Designed at 36×36 (2× retina target). -->
+<!-- macOS template-icon convention: black on transparent. System tints it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
+  <!-- Folder body -->
+  <path fill="#000" d="M4 11 h10 l3 3 h15 a2 2 0 0 1 2 2 v12 a2 2 0 0 1 -2 2 H4 a2 2 0 0 1 -2 -2 V13 a2 2 0 0 1 2 -2 z"/>
+  <!-- Cut-out inside the folder so it reads as a folder, not a slab -->
+  <rect x="5" y="17" width="26" height="11" rx="1" fill="#FFF"/>
+  <!-- Live indicator (filled circle) in the bottom-right corner -->
+  <circle cx="28" cy="26" r="4" fill="#000"/>
+</svg>

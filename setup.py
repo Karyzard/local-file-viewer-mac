@@ -11,7 +11,13 @@ import os.path
 from setuptools import setup
 
 APP = ["launcher.py"]
-DATA_FILES = []
+# Menu-bar PNGs (+ @2x retina) need to live next to launcher.py inside the
+# bundle. py2app preserves directory structure when DATA_FILES uses tuples.
+_assets_dir = os.path.join(os.path.dirname(__file__) or ".", "assets")
+_assets = [os.path.join(_assets_dir, f)
+           for f in ("menubar-icon.png", "menubar-icon@2x.png")
+           if os.path.isfile(os.path.join(_assets_dir, f))]
+DATA_FILES = [("assets", _assets)] if _assets else []
 
 OPTIONS = {
     "argv_emulation": False,
